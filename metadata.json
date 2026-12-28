@@ -1,0 +1,6 @@
+{
+  "name": "ULTRA PLAYER",
+  "description": "All-in-one swipe-based media player featuring local video and music playback, multi-tab web browser, AES-GCM encrypted private vault, file manager, download manager, and Android Studio project export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
