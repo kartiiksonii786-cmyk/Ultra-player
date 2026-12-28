@@ -8,6 +8,8 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import com.ultraplayer.app.settings.SettingsViewModel
+import com.ultraplayer.app.ui.screens.*
 import kotlinx.coroutines.launch
 
 enum class MainDestination(val label: String) {
@@ -19,22 +21,26 @@ enum class MainDestination(val label: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UltraPlayerRoot() {
+fun UltraPlayerRoot(settingsVm: SettingsViewModel) {
     val pagerState = rememberPagerState(initialPage = 0) { MainDestination.entries.size }
     val scope = rememberCoroutineScope()
+
+    var showFiles by remember { mutableStateOf(false) }
+    var showDownloads by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("ULTRA PLAYER") },
                 actions = {
-                    IconButton(onClick = { /* Open File Manager modal */ }) {
+                    IconButton(onClick = { showFiles = true }) {
                         Icon(Icons.Outlined.Folder, contentDescription = "File Manager")
                     }
-                    IconButton(onClick = { /* Open Downloads modal */ }) {
+                    IconButton(onClick = { showDownloads = true }) {
                         Icon(Icons.Outlined.Download, contentDescription = "Downloads")
                     }
-                    IconButton(onClick = { /* Open Settings modal */ }) {
+                    IconButton(onClick = { showSettings = true }) {
                         Icon(Icons.Outlined.Settings, contentDescription = "Settings")
                     }
                 }
@@ -67,11 +73,15 @@ fun UltraPlayerRoot() {
             beyondViewportPageCount = 1
         ) { page ->
             when (MainDestination.entries[page]) {
-                MainDestination.VIDEOS -> Text("Videos library connected to MediaStore")
-                MainDestination.MUSIC -> Text("Music player connected to Media3 AudioPlaybackService")
-                MainDestination.BROWSER -> Text("WebView multi-tab browser")
-                MainDestination.VAULT -> Text("AES-256-GCM Keystore encrypted private vault")
+                MainDestination.VIDEOS -> VideosScreen()
+                MainDestination.MUSIC -> MusicScreen()
+                MainDestination.BROWSER -> BrowserScreen()
+                MainDestination.VAULT -> VaultScreen(isActivePage = pagerState.currentPage == page)
             }
         }
     }
+
+    if (showFiles) FileManagerSheet(onDismiss = { showFiles = false })
+    if (showDownloads) DownloadsSheet(onDismiss = { showDownloads = false })
+    if (showSettings) SettingsSheet(settingsVm = settingsVm, onDismiss = { showSettings = false })
 }

@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
             val themeMode by settingsVm.themeMode.collectAsState()
             UltraPlayerTheme(themeMode = themeMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    UltraPlayerRoot()
+                    UltraPlayerRoot(settingsVm = settingsVm)
                 }
             }
         }
