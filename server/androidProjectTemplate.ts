@@ -9,14 +9,20 @@ export function buildAndroidProjectFiles(): Record<string, string> {
 
 Complete Kotlin + Jetpack Compose + Material 3 project architecture.
 
-## Build & Install (Debug APK)
+## Automatic APK Build & GitHub Release (GitHub Actions)
+
+This project includes \`.github/workflows/build-android-apk.yml\`. Once you push these files to GitHub:
+1. Push to \`main\` or push a tag such as \`v1.0.0\`.
+2. GitHub Actions compiles the Debug APK with JDK 17 + Gradle and automatically uploads \`app-debug.apk\` as a GitHub Release asset (no personal access token required).
+
+## Build & Install Locally (Debug APK)
 
 1. Open this folder in **Android Studio** (Ladybug or newer recommended).
 2. Let Gradle sync using JDK 17+.
 3. Connect an Android 10+ (API 29+) device or start an emulator.
 4. Run from terminal:
    \`\`\`bash
-   ./gradlew assembleDebug
+   gradle assembleDebug
    adb install -r app/build/outputs/apk/debug/app-debug.apk
    \`\`\`
 
@@ -29,8 +35,56 @@ Complete Kotlin + Jetpack Compose + Material 3 project architecture.
 2. Configure \`signingConfigs.release\` in \`app/build.gradle.kts\` using environment variables (never commit keystore passwords).
 3. Build signed release APK:
    \`\`\`bash
-   ./gradlew assembleRelease
+   gradle assembleRelease
    \`\`\`
+`,
+
+    '.github/workflows/build-android-apk.yml': `name: Build Android APK & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltraPlayer-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: \${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ULTRA PLAYER \${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Latest Build' }}
+          files: app/build/outputs/apk/debug/app-debug.apk
+          generate_release_notes: true
+          make_latest: 'true'
 `,
 
     'settings.gradle.kts': `pluginManagement {
@@ -200,7 +254,7 @@ dependencies {
     <application
         android:name=".UltraPlayerApp"
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_launcher"
         android:label="ULTRA PLAYER"
         android:supportsRtl="true"
         android:theme="@style/Theme.UltraPlayer"
@@ -239,6 +293,21 @@ dependencies {
         </provider>
     </application>
 </manifest>
+`,
+
+    'app/src/main/res/drawable/ic_launcher.xml': `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,31L74,54L40,77Z" />
+</vector>
 `,
 
     'app/src/main/res/xml/file_paths.xml': `<?xml version="1.0" encoding="utf-8"?>
